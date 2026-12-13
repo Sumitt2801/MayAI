@@ -31,7 +31,7 @@ export const MessageInput = ({
     // Enter to send (unless Shift+Enter for newline)
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault()
-      if (!isSending && chatInput.trim()) {
+      if (!isSending && (chatInput.trim() || selectedImagePreview)) {
         event.currentTarget.form?.requestSubmit()
       }
     }

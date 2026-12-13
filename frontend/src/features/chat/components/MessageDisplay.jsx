@@ -7,6 +7,11 @@ import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { removeDoubleAsterisks } from '../utils/messageFormatting'
 
+const copyText = async (text) => {
+  if (!text) return
+  await navigator.clipboard?.writeText(text)
+}
+
 const ThinkingPlaceholder = ({ isSearching = false }) => (
   <p className='inline-flex items-center gap-1 text-white/85'>
     <span className='h-1.5 w-1.5 animate-pulse rounded-full bg-white/65' />
@@ -67,7 +72,7 @@ export const MessageDisplay = ({
       {messages && messages.length > 0 && messages.map((message, index) => (
         <div
           key={`${message.role}-${index}`}
-          className={`max-w-[82%] w-fit rounded-2xl px-4 py-3 text-sm md:text-base ${
+          className={`group max-w-[82%] w-fit rounded-2xl px-4 py-3 text-sm md:text-base ${
             message.role === 'user'
               ? 'ml-auto rounded-br-none border border-white/15 bg-[#2a2a2a] text-white'
               : 'mr-auto border border-white/10 bg-[#1a1a1a] text-white/90'
@@ -124,6 +129,15 @@ export const MessageDisplay = ({
           <p className='mt-2 text-[11px] uppercase tracking-[0.12em] text-white/45'>
             {message.role === 'user' ? 'You' : 'MayAI'}
           </p>
+          {!message.isThinking ? (
+            <button
+              type='button'
+              onClick={() => copyText(message.content)}
+              className='mt-1 text-[10px] uppercase tracking-[0.12em] text-white/35 opacity-0 transition hover:text-white/80 group-hover:opacity-100'
+            >
+              Copy
+            </button>
+          ) : null}
         </div>
       ))}
 

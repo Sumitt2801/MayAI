@@ -57,7 +57,9 @@ const Login = () => {
 
             <div className="field-row">
               <label htmlFor="login-password" className="field-label">Password</label>
-              <a href="#" className="text-link">Forgot?</a>
+              <button type="button" className="text-link" disabled title="Password reset is coming soon">
+                Forgot?
+              </button>
             </div>
             <div className="password-wrap">
               <input

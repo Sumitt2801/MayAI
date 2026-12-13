@@ -88,7 +88,6 @@ const Dashboard = () => {
     : 'md:grid-cols-1'
 
   useEffect(() => {
-    chat.initializeSocketConnection()
     chat.handleGetChats()
   }, [])
 
@@ -196,6 +195,40 @@ const Dashboard = () => {
     setIsSidebarOpen(false)
   }
 
+  const handleDeleteChat = async (chatId) => {
+    const chatTitle = sanitizeChatTitle(chats[chatId]?.title || 'this chat')
+    if (!window.confirm(`Delete "${chatTitle}"? This cannot be undone.`)) {
+      return
+    }
+
+    const deleted = await chat.handleDeleteChat(chatId)
+    if (deleted) {
+      setIsDraftConversation(true)
+    }
+  }
+
+  const handleExportChat = () => {
+    if (!activeChat || activeMessages.length === 0) {
+      return
+    }
+
+    const transcript = [
+      `# ${sanitizeChatTitle(activeChat.title)}`,
+      '',
+      ...activeMessages.map((message) =>
+        `## ${message.role === 'user' ? 'You' : 'MayAI'}\n\n${message.content}`
+      ),
+    ].join('\n\n')
+
+    const blob = new Blob([transcript], { type: 'text/markdown;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${sanitizeChatTitle(activeChat.title).replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'mayai-chat'}.md`
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
   const handleNewConversation = () => {
     setIsDraftConversation(true)
     chat.handleStartNewConversation()
@@ -255,7 +288,7 @@ const Dashboard = () => {
   }
 
   return (
-    <main className='h-screen w-full bg-[#111111] text-white'>
+    <main className='h-screen w-full bg-[#0d0d10] text-white'>
       <section
         className={`grid h-screen w-full grid-cols-1 ${desktopGridClasses}`}
         style={{ '--sidebar-width': `${sidebarWidth}px` }}
@@ -313,6 +346,7 @@ const Dashboard = () => {
               currentChatId={currentChatId}
               filteredList={filteredChats.map((c) => c.id)}
               onSelectChat={openChat}
+              onDeleteChat={handleDeleteChat}
               isDraftConversation={isDraftConversation}
             />
           </div>
@@ -345,6 +379,7 @@ const Dashboard = () => {
             activeChat={activeChat}
             isDesktopSidebarVisible={isDesktopSidebarVisible}
             onToggleSidebar={toggleSidebar}
+            onExport={handleExportChat}
           />
 
           <ErrorBanner

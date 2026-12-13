@@ -19,7 +19,14 @@ export async function sendMessage(req, res) {
 
     let title = null, chat = null;
 
-    if (!chatId) {
+    if (chatId) {
+        chat = await chatModel.findOne({ _id: chatId, user: req.user.id });
+        if (!chat) {
+            return res.status(404).json({
+                message: 'Chat not found',
+            });
+        }
+    } else {
         title = await generateChatTitle(hasText ? message : 'Analyze this image');
         chat = await chatModel.create({
             user: req.user.id,
@@ -62,6 +69,9 @@ export async function sendMessage(req, res) {
         imageAnalysis,
     })
 
+    chat.updatedAt = new Date();
+    await chat.save();
+
 
     res.status(201).json({
         title,
@@ -75,7 +85,7 @@ export async function sendMessage(req, res) {
 export async function getChats(req, res) {
     const user = req.user
 
-    const chats = await chatModel.find({ user: user.id })
+    const chats = await chatModel.find({ user: user.id }).sort({ updatedAt: -1 })
 
     res.status(200).json({
         message: "Chats retrieved successfully",
@@ -99,7 +109,7 @@ export async function getMessages(req, res) {
 
     const messages = await messageModel.find({
         chat: chatId
-    })
+    }).sort({ createdAt: 1 })
 
     res.status(200).json({
         message: "Messages retrieved successfully",
@@ -111,13 +121,9 @@ export async function deleteChat(req, res) {
 
     const { chatId } = req.params;
 
-    const chat = await chatModel.findOneAndDelete({
+    const chat = await chatModel.findOne({
         _id: chatId,
         user: req.user.id
-    })
-
-    await messageModel.deleteMany({
-        chat: chatId
     })
 
     if (!chat) {
@@ -125,6 +131,11 @@ export async function deleteChat(req, res) {
             message: "Chat not found"
         })
     }
+
+    await messageModel.deleteMany({
+        chat: chatId
+    })
+    await chatModel.findByIdAndDelete(chatId)
 
     res.status(200).json({
         message: "Chat deleted successfully"

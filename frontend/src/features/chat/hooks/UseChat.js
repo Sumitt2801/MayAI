@@ -1,6 +1,5 @@
-import { initializeSocketConnection } from "../service/chat.socket";
-import { sendMessage, getChats, getMessages } from "../service/chat.api";
-import { setChats, setCurrentChatId, setError, setLoading, createNewChat, addNewMessage, addMessages } from "../chat.slice";
+import { sendMessage, getChats, getMessages, deleteChat as deleteChatApi } from "../service/chat.api";
+import { setChats, setCurrentChatId, setError, setLoading, createNewChat, addNewMessage, addMessages, deleteChatFromState } from "../chat.slice";
 import { useDispatch } from "react-redux";
 
 
@@ -130,12 +129,31 @@ export const useChat = () => {
         dispatch(setError(null))
     }
 
+    async function handleDeleteChat(chatId) {
+        if (!chatId) {
+            return false
+        }
+
+        try {
+            dispatch(setLoading(true))
+            await deleteChatApi(chatId)
+            dispatch(deleteChatFromState(chatId))
+            dispatch(setError(null))
+            return true
+        } catch (error) {
+            dispatch(setError(error.response?.data?.message || error.message || "Failed to delete chat"))
+            return false
+        } finally {
+            dispatch(setLoading(false))
+        }
+    }
+
     return {
-        initializeSocketConnection,
         handleSendMessage,
         handleGetChats,
         handleOpenChat,
         handleStartNewConversation,
+        handleDeleteChat,
     }
 
 }
